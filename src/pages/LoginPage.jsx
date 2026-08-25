@@ -12,8 +12,6 @@ import {
   Link,
   InputAdornment,
   IconButton,
-  Divider,
-  Chip,
 } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
@@ -35,8 +33,7 @@ export default function LoginPage() {
       return;
     }
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600)); // محاكاة طلب API
-    const result = login(form.email, form.password);
+    const result = await login(form.email, form.password);
     setLoading(false);
     if (!result.success) {
       setError(result.message);
@@ -45,15 +42,6 @@ export default function LoginPage() {
     navigate(result.role === "admin" ? "/admin" : "/dashboard", {
       replace: true,
     });
-  };
-
-  const fillDemo = (role) => {
-    setForm(
-      role === "admin"
-        ? { email: "admin@mada.sa", password: "admin123" }
-        : { email: "user@mada.sa", password: "user123" },
-    );
-    setError("");
   };
 
   return (
@@ -76,7 +64,6 @@ export default function LoginPage() {
             borderColor: "grey.200",
           }}
         >
-          {/* Logo */}
           <Box textAlign="center" mb={3}>
             <MedicalServicesIcon
               sx={{ fontSize: 48, color: "primary.main", mb: 1 }}
@@ -88,39 +75,6 @@ export default function LoginPage() {
               تسجيل الدخول لحسابك
             </Typography>
           </Box>
-
-          {/* Demo Chips */}
-          <Box mb={3}>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              display="block"
-              mb={1}
-              textAlign="center"
-            >
-              حسابات تجريبية للعرض:
-            </Typography>
-            <Box display="flex" gap={1} justifyContent="center">
-              <Chip
-                label="دخول كمستخدم"
-                size="small"
-                color="primary"
-                variant="outlined"
-                onClick={() => fillDemo("user")}
-                sx={{ cursor: "pointer" }}
-              />
-              <Chip
-                label="دخول كأدمن"
-                size="small"
-                color="secondary"
-                variant="outlined"
-                onClick={() => fillDemo("admin")}
-                sx={{ cursor: "pointer" }}
-              />
-            </Box>
-          </Box>
-
-          <Divider sx={{ mb: 3 }} />
 
           {error && (
             <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>

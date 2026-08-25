@@ -47,13 +47,19 @@ export default function RegisterPage() {
     setApiError("");
     if (!validate()) return;
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    const result = register(form.name, form.email, form.password);
+    const result = await register(form.name, form.email, form.password);
     setLoading(false);
+
     if (!result.success) {
       setApiError(result.message);
       return;
     }
+
+    if (result.pendingApproval) {
+      setApiError(result.message);
+      return;
+    }
+
     navigate("/dashboard", { replace: true });
   };
 

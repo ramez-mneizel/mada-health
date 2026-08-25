@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useAppointments } from "../context/AppointmentContext";
 import {
   Box,
   Container,
@@ -78,10 +77,10 @@ const emptyForm = {
 };
 
 export default function AdminDashboard() {
-  const { user, users } = useAuth();
-  const { appointments, addAppointment, updateAppointment, deleteAppointment } =
-    useAppointments();
+  const { authFetch } = useAuth();
 
+  const [appointments, setAppointments] = useState([]);
+  const [users, setUsers] = useState([]);
   const [tab, setTab] = useState(0);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -92,10 +91,36 @@ export default function AdminDashboard() {
   const [successMsg, setSuccessMsg] = useState("");
   const [filterStatus, setFilterStatus] = useState("الكل");
 
+  const API_URL =
+    import.meta.env?.VITE_API_BASE_URL || "http://localhost:5000/api";
+
   const flash = (msg) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(""), 3000);
   };
+
+  // 1. READ: جلب المواعيد والمستخدمين من الباك إند
+  const fetchData = async () => {
+    try {
+      const resAppts = await authFetch(`${API_URL}/appointments`);
+      if (resAppts.ok) {
+        const dataAppts = await resAppts.json();
+        setAppointments(dataAppts);
+      }
+
+      const resUsers = await authFetch(`${API_URL}/users`);
+      if (resUsers.ok) {
+        const dataUsers = await resUsers.json();
+        setUsers(dataUsers);
+      }
+    } catch (err) {
+      console.error("خطأ في جلب البيانات:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const filtered =
     filterStatus === "الكل"
@@ -108,50 +133,79 @@ export default function AdminDashboard() {
     setFormError("");
     setDialogOpen(true);
   };
+
   const openEdit = (appt) => {
     setForm({
       doctor: appt.doctor,
       specialty: appt.specialty,
       date: appt.date,
       time: appt.time,
-      notes: appt.notes,
+      notes: appt.notes || "",
       status: appt.status,
-      userName: appt.userName,
+      userName: appt.userName || "",
     });
-    setEditId(appt.id);
+    setEditId(appt._id || appt.id);
     setFormError("");
     setDialogOpen(true);
   };
+
   const openDelete = (id) => {
     setDeleteId(id);
     setDeleteOpen(true);
   };
 
-  const handleSave = () => {
+  // 2. CREATE & UPDATE: حفظ في سيرفر Node.js
+  const handleSave = async () => {
     if (!form.doctor || !form.specialty || !form.date || !form.time) {
       setFormError("يرجى ملء جميع الحقول الإلزامية");
       return;
     }
-    if (editId) {
-      updateAppointment(editId, form);
-      flash("تم تحديث الموعد ✓");
-    } else {
-      addAppointment({ ...form, userId: Date.now() });
-      flash("تم إضافة الموعد ✓");
+
+    try {
+      if (editId) {
+        const res = await authFetch(`${API_URL}/appointments/${editId}`, {
+          method: "PUT",
+          body: JSON.stringify(form),
+        });
+        if (res.ok) {
+          flash("تم تحديث الموعد ✓");
+          fetchData();
+        }
+      } else {
+        const res = await authFetch(`${API_URL}/appointments`, {
+          method: "POST",
+          body: JSON.stringify(form),
+        });
+        if (res.ok) {
+          flash("تم إضافة الموعد ✓");
+          fetchData();
+        }
+      }
+    } catch (error) {
+      setFormError("حدث خطأ أثناء الاتصال بالسيرفر");
     }
     setDialogOpen(false);
   };
 
-  const handleDelete = () => {
-    deleteAppointment(deleteId);
+  // 3. DELETE: حذف من سيرفر Node.js
+  const handleDelete = async () => {
+    try {
+      const res = await authFetch(`${API_URL}/appointments/${deleteId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        flash("تم حذف الموعد ✓");
+        fetchData();
+      }
+    } catch (error) {
+      console.error("خطأ بالحذف:", error);
+    }
     setDeleteOpen(false);
-    flash("تم حذف الموعد ✓");
   };
 
   // Stats
   const confirmed = appointments.filter((a) => a.status === "مؤكد").length;
   const pending = appointments.filter((a) => a.status === "معلق").length;
-  const completed = appointments.filter((a) => a.status === "مكتمل").length;
 
   return (
     <Box sx={{ bgcolor: "background.default", minHeight: "80vh", py: 4 }}>
@@ -347,7 +401,7 @@ export default function AdminDashboard() {
                     </TableRow>
                   ) : (
                     filtered.map((a) => (
-                      <TableRow key={a.id} hover>
+                      <TableRow key={a._id || a.id} hover>
                         <TableCell>
                           <Box display="flex" alignItems="center" gap={1}>
                             <Avatar
@@ -387,7 +441,7 @@ export default function AdminDashboard() {
                             <IconButton
                               size="small"
                               color="error"
-                              onClick={() => openDelete(a.id)}
+                              onClick={() => openDelete(a._id || a.id)}
                             >
                               <DeleteIcon fontSize="small" />
                             </IconButton>
@@ -423,12 +477,7 @@ export default function AdminDashboard() {
               <Table>
                 <TableHead sx={{ bgcolor: "grey.50" }}>
                   <TableRow>
-                    {[
-                      "المستخدم",
-                      "البريد الإلكتروني",
-                      "الدور",
-                      "عدد مواعيده",
-                    ].map((h) => (
+                    {["المستخدم", "البريد الإلكتروني", "الدور"].map((h) => (
                       <TableCell key={h} sx={{ fontWeight: 700 }}>
                         {h}
                       </TableCell>
@@ -437,7 +486,7 @@ export default function AdminDashboard() {
                 </TableHead>
                 <TableBody>
                   {users.map((u) => (
-                    <TableRow key={u.id} hover>
+                    <TableRow key={u._id || u.id} hover>
                       <TableCell>
                         <Box display="flex" alignItems="center" gap={1}>
                           <Avatar
@@ -450,7 +499,7 @@ export default function AdminDashboard() {
                               height: 36,
                             }}
                           >
-                            {u.name[0]}
+                            {(u.name || "U")[0]}
                           </Avatar>
                           <Typography fontWeight={600}>{u.name}</Typography>
                         </Box>
@@ -463,10 +512,6 @@ export default function AdminDashboard() {
                           color={u.role === "admin" ? "secondary" : "primary"}
                           variant="outlined"
                         />
-                      </TableCell>
-                      <TableCell>
-                        {appointments.filter((a) => a.userId === u.id).length}{" "}
-                        مواعيد
                       </TableCell>
                     </TableRow>
                   ))}
