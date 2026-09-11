@@ -148,10 +148,13 @@ export default function ServicesPage() {
             sx={{ mb: 3, bgcolor: "white", borderRadius: 2 }}
           />
 
-          <Box display="flex" gap={1} flexWrap="wrap" alignItems="center">
+          <Box display="flex" gap={2} flexWrap="wrap" alignItems="center" width="100%"  sx={{ mb: 3 }}>
             {specialties.map((s) => (
               <Chip
                 key={s}
+                sx={{
+                  px: 2.5, py: 2.5, fontSize: "0.9rem", flex:1
+                }}
                 label={s}
                 clickable
                 color={filter === s ? "primary" : "default"}
@@ -163,6 +166,10 @@ export default function ServicesPage() {
               label={onlyAvail ? "✓ متاح الآن" : "متاح الآن"}
               clickable
               color={onlyAvail ? "success" : "default"}
+
+              sx={{
+                  px: 2.5, py: 2.5, fontSize: "0.9rem", flex:1, minwidth: "fit-content"
+                }}
               variant={onlyAvail ? "filled" : "outlined"}
               onClick={() => setOnlyAvail(!onlyAvail)}
             />
@@ -170,7 +177,7 @@ export default function ServicesPage() {
         </Box>
 
         {/* Doctors Grid */}
-        <Grid container spacing={3}>
+        <Grid container spacing={5}>
           {filtered.length === 0 ? (
             <Grid item xs={12}>
               <Box textAlign="center" py={8} color="text.secondary">
@@ -180,7 +187,7 @@ export default function ServicesPage() {
             </Grid>
           ) : (
             filtered.map((doc) => (
-              <Grid item xs={12} sm={6} md={4} key={doc.id}>
+              <Grid item xs={12} sm={6} md={6} key={doc.id}>
                 <Card
                   elevation={0}
                   sx={{

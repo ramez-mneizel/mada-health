@@ -67,7 +67,7 @@ export default function RegisterPage() {
     <TextField
       fullWidth
       label={label}
-      type={type}
+      type={(key === "password" || key === "confirm") ? (showPass ? "text" : "password") : type}
       variant="outlined"
       value={form[key]}
       onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
